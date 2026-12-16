@@ -259,8 +259,13 @@ export function createBot(P: Params) {
       const capSol = capOf(mint) * 0.995;
       const addSol = Math.min(capSol, P.ADD_MAX_SOL, P.MINT_CAP_SOL - committed, cashForAdd);
       const harvestBlock = m.lastHarvestX > 0 && x < m.lastHarvestX * 1.15;
+      // Same creator-distribution guard as entry: never pyramid into a mint
+      // whose creator is actively selling in the current tape window, even
+      // if net flow is still positive — adds should follow the crowd, not
+      // provide exit liquidity for the creator.
       if (
         addSol >= 0.03 && rq < 55 && x >= P.ADD_XLO && x < P.ADD_XHI && !harvestBlock &&
+        f.creatorSellSol <= P.CREATOR_SELL_MAX &&
         (m.lastBuyPrice === 0 || price <= m.lastBuyPrice * P.ADD_DIP) &&
         net > P.ADD_NET && f.buyers >= P.ADD_BUYERS && f.buySol >= P.ADD_BUYSOL && orders.length < maxOrders
       ) {
